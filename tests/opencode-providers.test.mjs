@@ -26,14 +26,14 @@ test('console selects model, hides key from browser, rejects foreign profiles an
   const wrapper=path.join(dir,'opencode/node_modules/opencode-ai/bin/opencode');
   mkdirSync(path.dirname(wrapper),{recursive:true}); writeFileSync(wrapper,'');
   const http=global.fetch;
-  const inputs=['https://demo.example/v1','secret-token','1','да'];
+  const inputs=['https://demo.example/v1','secret-token','1'];
   let masked=false;
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.equal(url,'https://demo.example/v1/models');
     assert.equal(options.headers.Authorization,'Bearer secret-token');
     return Response.json({data:[{id:'vendor/model'}]});
   });
-  await configure('custom',async(_,secret)=>{if(secret)masked=true;return inputs.shift();},()=>{});
+  await configure('custom',async(_,secret)=>{assert.ok(inputs.length,'no extra save confirmation');if(secret)masked=true;return inputs.shift();},()=>{});
   assert(masked);
   assert.equal(readProfile('custom').model,'vendor/model');
   assert.throws(()=>readProfile('openai'));

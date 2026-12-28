@@ -1,5 +1,9 @@
 {
-  "release": "v1.6.5",
+  "release": "v1.6.9",
+  "opencode_connection_update": {
+    "base_release": "v1.6.8",
+    "integration": "Save the OpenCode provider profile automatically after model selection; remove the save confirmation and render non-secret console prompts through readline. No Chrome extension changes."
+  },
   "opencode": "opencode-ai@1.2.27",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",

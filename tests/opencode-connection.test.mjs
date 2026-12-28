@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createBridge } from '../testrail-chat/runtime/codex-bridge.mjs';
+import { configure, readProfile } from '../testrail-chat/runtime/opencode-profile.mjs';
 
 test('Wormsoft status without Origin permits pairing and opening the setup console', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'opencode-connection-'));
@@ -50,4 +51,28 @@ test('Wormsoft status without Origin permits pairing and opening the setup conso
   assert.equal(connected.status, 202);
   assert.deepEqual(await connected.json(), { opened: true });
   assert.deepEqual(opened, ['wormsoft']);
+
+  // Choosing the model saves the profile without another confirmation prompt.
+  const model = 'deepseek-ai/deepseek-v4.1-flash-1017';
+  const apiKey = 'test-provider-secret';
+  const originalFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === 'https://ai.wormsoft.ru/api/gpt/models') {
+      assert.equal(options.headers.Authorization, `Bearer ${apiKey}`);
+      return Response.json({ data: [{ id: model }] });
+    }
+    return originalFetch(url, options);
+  });
+  const messages = [];
+  const answers = [apiKey, '1'];
+  assert.equal(await configure('wormsoft', async () => {
+    assert.ok(answers.length, 'no confirmation is requested after model selection');
+    return answers.shift();
+  }, message => messages.push(message)), true);
+  const profileStatus = await (await fetch(base + route + 'status', { headers })).json();
+  assert.ok(!JSON.stringify(profileStatus).includes(apiKey), 'status never exposes the API token');
+  assert.equal(profileStatus.model, model);
+  assert.ok(profileStatus.revision);
+  assert.equal(readProfile('wormsoft').apiKey, apiKey);
+  assert.ok(messages.some(message => message.includes('Подключение сохранено')));
 });

@@ -76,9 +76,8 @@ export async function configure(provider, ask, log=console.log) {
   const choice=await ask('Номер или ID модели с tools'+(old?' ['+old.model+']':'')+': ');
   const model=(/^\d+$/.test(choice)?models[Number(choice)-1]:choice || old?.model);
   if (!model || model.length>200 || /[\x00-\x1f]/.test(model)) throw Error('Неверный номер или ID модели.');
-  log('Модель: '+model+'. Настройки и токен сохраняются локально в профиле пользователя.');
-  if (!/^(да|yes|y|д|1)$/i.test(await ask('Сохранить подключение? [да/нет] '))) return false;
   saveProfile({provider,baseUrl,apiKey,model});
+  log('Подключение сохранено · '+model+'. Настройки и токен сохранены локально в профиле пользователя.');
   return true;
 }
 
@@ -87,9 +86,9 @@ export async function openCodeConsole(provider) {
   const output=new Writable({write(chunk,encoding,done){ if (!muted) process.stdout.write(chunk); done(); }});
   const input=createInterface({input:process.stdin,output,terminal:!!process.stdin.isTTY,historySize:0});
   const ask=async(text,secret=false)=>{
-    process.stdout.write(text);
+    if(secret) process.stdout.write(text);
     muted=secret;
-    try { return (await input.question('')).trim(); }
+    try { return (await input.question(secret?'':text)).trim(); }
     finally { muted=false; if(secret) process.stdout.write('\n'); }
   };
   try {
